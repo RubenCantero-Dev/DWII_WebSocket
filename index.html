@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Chat Test</title>
+  <script src="https://cdn.socket.io/4.7.2/socket.io.min.js"></script>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 20px; }
+    #messages { border: 1px solid #ccc; padding: 10px; height: 200px; overflow-y: scroll; margin-bottom: 10px; }
+    input { padding: 5px; width: 300px; }
+    button { padding: 5px 10px; }
+  </style>
+</head>
+<body>
+  <h1>Chat Test</h1>
+
+  <div id="messages"></div>
+
+  <input type="text" id="messageInput" placeholder="Escribe un mensaje">
+  <button id="sendBtn">Enviar</button>
+
+  <script>
+    const socket = io('http://localhost:3000'); // Conexión WebSocket
+    const messagesDiv = document.getElementById('messages');
+    const input = document.getElementById('messageInput');
+    const button = document.getElementById('sendBtn');
+
+    // Función para agregar mensaje al div
+    function addMessage(msg) {
+      const p = document.createElement('p');
+      p.textContent = msg;
+      messagesDiv.appendChild(p);
+      messagesDiv.scrollTop = messagesDiv.scrollHeight;
+    }
+
+    // Escucha mensajes entrantes desde WebSocket
+    socket.on('message', (msg) => {
+      addMessage(msg);
+    });
+
+    // Enviar mensaje vía HTTP al backend
+    button.addEventListener('click', () => {
+      const msg = input.value.trim();
+      if (!msg) return;
+      
+      fetch('http://localhost:3000/chat/send', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ message: msg })
+      })
+      .then(res => res.json())
+      .then(data => {
+        input.value = '';
+      })
+      .catch(err => console.error(err));
+    });
+
+    // Permitir enviar mensaje con Enter
+    input.addEventListener('keypress', (e) => {
+      if (e.key === 'Enter') button.click();
+    });
+  </script>
+</body>
+</html>
